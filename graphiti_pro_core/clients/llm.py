@@ -213,10 +213,20 @@ class LLMCompatClient(LLMClient):
         model_size: ModelSize = ModelSize.medium,
         group_id: str | None = None,
         prompt_name: str | None = None,
+        **kwargs: typing.Any,
     ) -> dict[str, typing.Any]:
-        """Public interface for generating responses"""
+        """Public interface for generating responses.
+
+        ``**kwargs`` swallows newer graphiti_core flags this fork's compat client
+        doesn't natively use (e.g. ``attribute_extraction`` since graphiti-core 0.29).
+        Without this, custom entity-type extraction trips a TypeError because the
+        core layer passes ``attribute_extraction=True`` during the per-node
+        attribute pass.
+        """
         if max_tokens is None:
             max_tokens = self.max_tokens
+        # kwargs intentionally ignored — compat-only sink
+        _ = kwargs
 
         # Directly call _generate_response, instructor has built-in retry mechanism
         return await self._generate_response(
