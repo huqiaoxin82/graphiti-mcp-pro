@@ -94,10 +94,16 @@ async def process_episode_queue(group_id: str, worker_id: int):
             try:
                 # Use semaphore to control concurrent processing
                 semaphore = get_processing_semaphore()
+                # Per-episode timeout — graphiti's default of 300s is too tight
+                # for Kimi-K2.6 producing complex structured outputs (ExtractedEntities
+                # with many fields can take 5+ min on slow remotes). Allow override
+                # via env var so we don't lose work to spurious timeouts.
+                import os as _os
+                _timeout = int(_os.environ.get("ZLNEWMA_GRAPHITI_TASK_TIMEOUT", "900"))
                 async with semaphore:
-                    await asyncio.wait_for(process_func(), timeout=300)
+                    await asyncio.wait_for(process_func(), timeout=_timeout)
             except asyncio.TimeoutError:
-                logger.error(f'⏰ Episode processing timeout for group_id {group_id}, worker {worker_id}')
+                logger.error(f'⏰ Episode processing timeout for group_id {group_id}, worker {worker_id} (limit {_timeout}s)')
             except Exception as e:
                 logger.error(f'❌ Error processing queued episode for group_id {group_id}, worker {worker_id}: {str(e)}')
             finally:
