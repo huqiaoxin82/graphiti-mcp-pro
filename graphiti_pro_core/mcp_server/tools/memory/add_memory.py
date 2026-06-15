@@ -162,6 +162,13 @@ async def add_memory(
                         reference_time=datetime.now(timezone.utc),
                         entity_types=entity_types,
                     )
+                    try:
+                        await client.driver.execute_query("CHECKPOINT")
+                        logger.info(f"✅ LadybugDB checkpoint completed for episode '{name}'")
+                    except Exception as checkpoint_error:
+                        logger.warning(
+                            f"⚠️ LadybugDB checkpoint failed for episode '{name}': {checkpoint_error}"
+                        )
 
                 # Update task status to completed
                 await task_store.update_task(
