@@ -21,6 +21,25 @@ if TYPE_CHECKING:
 from utils import logger
 
 
+def _rows_as_dict_list(results):
+    """Normalize Ladybug/Kuzu execute results to a flat list of row dicts."""
+    if not results:
+        return []
+    if isinstance(results, list):
+        rows = []
+        for result in results:
+            if hasattr(result, "rows_as_dict"):
+                rows.extend(list(result.rows_as_dict()))
+            elif isinstance(result, list):
+                rows.extend(result)
+            else:
+                rows.append(result)
+        return rows
+    if hasattr(results, "rows_as_dict"):
+        return list(results.rows_as_dict())
+    return list(results)
+
+
 class GraphitiClient:
     """Graphiti client management — supports Ladybug and Neo4j backends."""
 
@@ -88,10 +107,7 @@ class GraphitiClient:
                     if not results:
                         return [], None, None
 
-                    if isinstance(results, list):
-                        dict_results = [list(result.rows_as_dict()) for result in results]
-                    else:
-                        dict_results = list(results.rows_as_dict())
+                    dict_results = _rows_as_dict_list(results)
                     return dict_results, None, None
 
                 KuzuDriver.execute_query = patched_execute_query
