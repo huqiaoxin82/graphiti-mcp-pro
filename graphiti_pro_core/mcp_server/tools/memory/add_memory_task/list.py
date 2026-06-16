@@ -6,6 +6,10 @@ from ....types import ErrorResponse, SuccessResponse
 from ..__task__ import TaskStatus, get_task_store
 
 
+def _status_value(status) -> str:
+    return status.value if hasattr(status, "value") else str(status)
+
+
 async def list_add_memory_tasks(
     group_id: str | None = None,
     status: str | None = None,
@@ -53,7 +57,7 @@ async def list_add_memory_tasks(
                 "task_id": task.task_id,
                 "name": task.name,
                 "group_id": task.group_id,
-                "status": task.status.value,
+                "status": _status_value(task.status),
                 "progress": task.progress,
                 "created_at": task.created_at.isoformat(),
                 "updated_at": task.updated_at.isoformat(),
@@ -92,4 +96,3 @@ async def list_add_memory_tasks(
 
     except Exception as e:
         return ErrorResponse(error=f"Error listing tasks: {str(e)}")
-

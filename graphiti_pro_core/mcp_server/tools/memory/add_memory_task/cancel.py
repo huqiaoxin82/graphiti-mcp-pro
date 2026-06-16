@@ -7,6 +7,10 @@ from ..__task__ import TaskStatus, get_task_store
 from ..__task__.helper import episode_queues
 
 
+def _status_value(status) -> str:
+    return status.value if hasattr(status, "value") else str(status)
+
+
 async def cancel_add_memory_task(task_id: str) -> SuccessResponse | ErrorResponse:
     """Cancel a pending or processing add_memory task by task_id.
 
@@ -24,7 +28,7 @@ async def cancel_add_memory_task(task_id: str) -> SuccessResponse | ErrorRespons
 
         if task.status in [TaskStatus.COMPLETED, TaskStatus.FAILED, TaskStatus.CANCELLED]:
             return SuccessResponse(
-                message=f"Task '{task_id}' already {task.status.value}",
+                message=f"Task '{task_id}' already {_status_value(task.status)}",
             )
 
         # Mark as cancelled
@@ -51,4 +55,3 @@ async def cancel_add_memory_task(task_id: str) -> SuccessResponse | ErrorRespons
 
     except Exception as e:
         return ErrorResponse(error=f"Error cancelling task: {str(e)}")
-

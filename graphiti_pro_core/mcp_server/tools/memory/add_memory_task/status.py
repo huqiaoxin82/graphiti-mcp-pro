@@ -6,6 +6,10 @@ from ....types import ErrorResponse, SuccessResponse
 from ..__task__ import get_task_store
 
 
+def _status_value(status) -> str:
+    return status.value if hasattr(status, "value") else str(status)
+
+
 async def get_add_memory_task_status(task_id: str) -> SuccessResponse | ErrorResponse:
     """Get the status of an add_memory task.
 
@@ -28,7 +32,7 @@ async def get_add_memory_task_status(task_id: str) -> SuccessResponse | ErrorRes
             "task_id": task_info.task_id,
             "name": task_info.name,
             "group_id": task_info.group_id,
-            "status": task_info.status.value,
+            "status": _status_value(task_info.status),
             "progress": task_info.progress,
             "created_at": task_info.created_at.isoformat(),
             "updated_at": task_info.updated_at.isoformat(),
@@ -48,10 +52,9 @@ async def get_add_memory_task_status(task_id: str) -> SuccessResponse | ErrorRes
             task_data["result"] = task_info.result
 
         return SuccessResponse(
-            message=f"Task '{task_id}' status: {task_info.status.value}",
+            message=f"Task '{task_id}' status: {_status_value(task_info.status)}",
             data=task_data,
         )
 
     except Exception as e:
         return ErrorResponse(error=f"Error retrieving task status: {str(e)}")
-

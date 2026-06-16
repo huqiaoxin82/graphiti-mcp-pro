@@ -194,7 +194,7 @@ class MemoryTaskStore:
         async with self._lock:
             status_counts = {}
             for task in self.tasks.values():
-                status = task.status.value
+                status = task.status.value if hasattr(task.status, "value") else str(task.status)
                 status_counts[status] = status_counts.get(status, 0) + 1
             
             return {
