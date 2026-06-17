@@ -8,6 +8,14 @@ from ....types import ErrorResponse, SuccessResponse
 from ..__task__ import TaskStatus, get_task_store
 
 
+def _status_value(status) -> str:
+    return str(getattr(status, "value", status))
+
+
+def _is_terminal(status) -> bool:
+    return _status_value(status) in {TaskStatus.COMPLETED.value, TaskStatus.FAILED.value, TaskStatus.CANCELLED.value}
+
+
 async def wait_for_add_memory_task(
     task_id: str, timeout: int = 120
 ) -> SuccessResponse | ErrorResponse:
@@ -33,12 +41,12 @@ async def wait_for_add_memory_task(
             return ErrorResponse(error=f"Task with ID '{task_id}' not found")
 
         # If task is already completed/failed/cancelled, return immediately
-        if task_info.status in [TaskStatus.COMPLETED, TaskStatus.FAILED, TaskStatus.CANCELLED]:
+        if _is_terminal(task_info.status):
             task_data = {
                 "task_id": task_info.task_id,
                 "name": task_info.name,
                 "group_id": task_info.group_id,
-                "status": task_info.status.value,
+                "status": _status_value(task_info.status),
                 "progress": task_info.progress,
                 "created_at": task_info.created_at.isoformat(),
                 "updated_at": task_info.updated_at.isoformat(),
@@ -53,7 +61,7 @@ async def wait_for_add_memory_task(
                 task_data["result"] = task_info.result
 
             return SuccessResponse(
-                message=f"Task '{task_id}' already {task_info.status.value}", data=task_data
+                message=f"Task '{task_id}' already {_status_value(task_info.status)}", data=task_data
             )
 
         # Wait for task completion with polling
@@ -71,12 +79,12 @@ async def wait_for_add_memory_task(
             if current_task is None:
                 return ErrorResponse(error=f"Task '{task_id}' was removed during wait")
 
-            if current_task.status in [TaskStatus.COMPLETED, TaskStatus.FAILED, TaskStatus.CANCELLED]:
+            if _is_terminal(current_task.status):
                 task_data = {
                     "task_id": current_task.task_id,
                     "name": current_task.name,
                     "group_id": current_task.group_id,
-                    "status": current_task.status.value,
+                    "status": _status_value(current_task.status),
                     "progress": current_task.progress,
                     "created_at": current_task.created_at.isoformat(),
                     "updated_at": current_task.updated_at.isoformat(),
@@ -92,7 +100,7 @@ async def wait_for_add_memory_task(
                     task_data["result"] = current_task.result
 
                 return SuccessResponse(
-                    message=f"Task '{task_id}' completed with status: {current_task.status.value}",
+                    message=f"Task '{task_id}' completed with status: {_status_value(current_task.status)}",
                     data=task_data,
                 )
 
@@ -100,4 +108,3 @@ async def wait_for_add_memory_task(
 
     except Exception as e:
         return ErrorResponse(error=f"Error waiting for task: {str(e)}")
-

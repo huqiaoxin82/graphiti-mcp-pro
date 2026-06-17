@@ -7,6 +7,10 @@ from ..__task__ import TaskStatus, get_task_store
 from ..__task__.helper import episode_queues
 
 
+def _status_value(status) -> str:
+    return str(getattr(status, "value", status))
+
+
 async def cancel_add_memory_task(task_id: str) -> SuccessResponse | ErrorResponse:
     """Cancel a pending or processing add_memory task by task_id.
 
@@ -22,9 +26,9 @@ async def cancel_add_memory_task(task_id: str) -> SuccessResponse | ErrorRespons
         if task is None:
             return ErrorResponse(error=f"Task with ID '{task_id}' not found")
 
-        if task.status in [TaskStatus.COMPLETED, TaskStatus.FAILED, TaskStatus.CANCELLED]:
+        if _status_value(task.status) in {TaskStatus.COMPLETED.value, TaskStatus.FAILED.value, TaskStatus.CANCELLED.value}:
             return SuccessResponse(
-                message=f"Task '{task_id}' already {task.status.value}",
+                message=f"Task '{task_id}' already {_status_value(task.status)}",
             )
 
         # Mark as cancelled
@@ -32,7 +36,7 @@ async def cancel_add_memory_task(task_id: str) -> SuccessResponse | ErrorRespons
 
         # Best-effort removal from queue if queued
         try:
-            if task.status == TaskStatus.QUEUED:
+            if _status_value(task.status) == TaskStatus.QUEUED.value:
                 q = episode_queues.get(task.group_id)
                 if q is not None:
                     new_items = []
@@ -51,4 +55,3 @@ async def cancel_add_memory_task(task_id: str) -> SuccessResponse | ErrorRespons
 
     except Exception as e:
         return ErrorResponse(error=f"Error cancelling task: {str(e)}")
-
